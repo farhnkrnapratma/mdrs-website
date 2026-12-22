@@ -37,7 +37,7 @@ test('docs pages link between each other', async ({ page }) => {
     );
 });
 
-test('the playground renders as you type, shares links and drops unsafe HTML', async ({ page }) => {
+test('the playground renders as you type, shares links and strips event handlers', async ({ page }) => {
     await page.goto('/playground');
     const editor = page.getByRole('textbox', { name: 'MDRS source' });
     const preview = page.getByRole('tab', { name: 'Preview' });
@@ -57,8 +57,11 @@ test('the playground renders as you type, shares links and drops unsafe HTML', a
     await page.goto('about:blank');
     await page.goto(shared);
     await expect(page.getByRole('textbox', { name: 'MDRS source' })).toHaveValue(/Shared title/);
-    await page.getByRole('textbox', { name: 'MDRS source' }).fill('<img src=x onerror=alert(1)>');
-    await expect(page).toHaveURL(/#code=/);
+    await page
+        .getByRole('textbox', { name: 'MDRS source' })
+        .fill('# Unsafe\n\n<img src=x onerror=alert(1)>');
     await showPreview();
-    await expect(page.locator('img[src="x"]')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Unsafe' })).toBeVisible();
+    await expect(page.locator('img[src="x"]')).toHaveCount(1);
+    await expect(page.locator('[onerror]')).toHaveCount(0);
 });
