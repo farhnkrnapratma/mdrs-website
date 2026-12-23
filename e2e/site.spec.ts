@@ -37,7 +37,9 @@ test('docs pages link between each other', async ({ page }) => {
     );
 });
 
-test('the playground renders as you type, shares links and strips event handlers', async ({ page }) => {
+test('the playground renders as you type, shares links and strips event handlers', async ({
+    page
+}) => {
     await page.goto('/playground');
     const editor = page.getByRole('textbox', { name: 'MDRS source' });
     const preview = page.getByRole('tab', { name: 'Preview' });
