@@ -5,7 +5,10 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 -->
 
 <script lang="ts">
+    import IconButton from '@farhnkrnapratma/docs-ui/components/IconButton.svelte';
     import PlaygroundShell from '@farhnkrnapratma/docs-ui/layout/PlaygroundShell.svelte';
+    import { Copy, Link } from '@lucide/svelte';
+    import { replaceState } from '$app/navigation';
     import MdrsHtml from '@mdrs/dom/MdrsHtml.svelte';
     import CodeEditor from '@mdrs/editor/CodeEditor.svelte';
     import { onMount } from 'svelte';
@@ -50,13 +53,24 @@ SPDX-License-Identifier: MIT OR Apache-2.0
             } catch (error) {
                 failure = error instanceof Error ? error.message : String(error);
             }
-            history.replaceState(history.state, '', `#code=${encodeSource(source)}`);
+            replaceState(`#code=${encodeSource(source)}`, {});
         }, 120);
         return () => clearTimeout(timer);
     });
 
-    const button =
-        'rounded-md border border-line px-2 py-1 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50';
+    function flash(text: string) {
+        notice = text;
+        setTimeout(() => (notice = ''), 1500);
+    }
+
+    async function copy(text: string, done: string) {
+        try {
+            await navigator.clipboard.writeText(text);
+            flash(done);
+        } catch {
+            flash('Copying is not allowed here.');
+        }
+    }
 </script>
 
 <svelte:head>
@@ -70,22 +84,34 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 </svelte:head>
 
 <PlaygroundShell
+    homeLabel="{siteName} home"
+    title="{siteName} playground"
     sourceLabel="MDRS"
     outputLabel="Preview"
     storageKey="mdrs-playground-split">
-    {#snippet header()}
-        <a
-            href="/"
-            aria-label="{siteName} home"
-            class="flex shrink-0 items-center"><Brand /></a>
-        <h1 class="sr-only">{siteName} playground</h1>
-        <div class="flex flex-wrap items-center gap-3 text-sm">
-            <button
-                type="button"
-                class={button}
-                onclick={() => navigator.clipboard.writeText(html)}
-                disabled={!html}>Copy HTML</button>
-        </div>
+    {#snippet brand()}<Brand size="1.6em" />{/snippet}
+    {#snippet actions()}
+        <IconButton
+            ariaLabel="Copy link"
+            tooltip="Copy link"
+            tooltipPlacement="bottom"
+            size="sm"
+            onclick={() => copy(location.href, 'Link copied')}>
+            <Link class="size-4" />
+        </IconButton>
+    {/snippet}
+    {#snippet outputActions()}
+        <IconButton
+            ariaLabel="Copy HTML"
+            tooltip="Copy HTML"
+            tooltipPlacement="bottom"
+            tooltipAlign="right"
+            variant="ghost"
+            size="xs"
+            disabled={!html}
+            onclick={() => copy(html, 'HTML copied')}>
+            <Copy class="size-3.5" />
+        </IconButton>
     {/snippet}
     {#snippet source()}
         <CodeEditor
@@ -96,18 +122,18 @@ SPDX-License-Identifier: MIT OR Apache-2.0
     {/snippet}
     {#snippet output()}
         {#if engine}
-            <MdrsHtml
-                html={html}
-                class="mdrs p-4" />
+            <div class="min-h-0 flex-1 overflow-auto">
+                <MdrsHtml
+                    html={html}
+                    class="mdrs p-4" />
+            </div>
         {:else}
             <p class="p-4 text-fg-muted">{loadError || 'Loading the renderer…'}</p>
         {/if}
     {/snippet}
     {#snippet status()}
-        {#if failure || notice}
-            <p
-                role="status"
-                class="text-sm">{failure || notice}</p>
-        {/if}
+        <p class={failure ? 'truncate text-fg-danger' : 'truncate'}>
+            {failure || notice || (engine ? 'Rendered' : loadError || 'Loading the renderer…')}
+        </p>
     {/snippet}
 </PlaygroundShell>

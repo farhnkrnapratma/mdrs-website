@@ -2,7 +2,7 @@
 
 A **rich** document with a callout:
 
-:::callout
+:::callout title="Try it"
 Edit this text and the preview updates.
 :::
 
